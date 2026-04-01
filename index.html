@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéWalk — Pokémon Walking Simulator</title>
+  <meta name="description" content="A Pokémon themed walking simulator game. Explore a 1km world, encounter and catch Pokémon!" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="three.min.js"></script>
+  <!-- Pokédex Detail Modal -->
+  <div id="dex-detail-modal" class="modal hidden">
+    <div id="dex-detail-content">
+      <div id="dex-3d-viewport"></div>
+      <div id="dex-detail-info">
+        <div id="dex-detail-name">Pokémon Name</div>
+        <div id="dex-detail-type">Type Info</div>
+        <img id="dex-detail-sprite" src="" alt="Official Sprite">
+        <p id="dex-detail-desc">Voxel data loading...</p>
+        <button id="close-detail" class="ctrl-btn" style="width: 100%; margin-top:15px;">CLOSE</button>
+      </div>
+    </div>
+  </div>
+</head>
+<body>
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-bg"></div>
+    <div class="title-content">
+      <div class="title-logo-container">
+        <img src="logo.png" alt="PokéBall" class="main-logo-img" />
+      </div>
+      <h1 class="title-text">PokéWalk</h1>
+      <p class="title-sub">Pokémon Walking Simulation</p>
+      <div class="title-info">
+        <p>🗺️ Area: 500m × 500m</p>
+        <p>🎮 WASD / Arrow Keys: Move</p>
+        <p>🖱️ Mouse: Rotate Camera</p>
+        <p>🎡 Scroll: Zoom In/Out</p>
+        <p>⬆️ W / Space: Jump</p>
+      </div>
+      <div id="access-gate" style="width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 10px;">
+        <input type="text" id="access-name" placeholder="YOUR NAME..." autocomplete="off" spellcheck="false" 
+               style="width: 100%; padding: 14px; background: rgba(0,0,0,0.6); border: 2px solid rgba(247,201,72,0.3); border-radius: 10px; color: #fff; text-align: center; font-family: 'Press Start 2P', cursive; font-size: 11px; outline: none; transition: border-color 0.2s;" />
+        <div id="access-error" class="hidden" style="color: #ff4d4f; font-family: 'Press Start 2P', cursive; font-size: 9px; animation: blink 0.5s infinite;">ACCESS DENIED</div>
+        <button id="start-btn" class="btn-start">START ADVENTURE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game-screen" class="hidden">
+    <!-- HUD Top -->
+    <div id="hud-top">
+      <div class="hud-block" id="step-counter">
+        <span class="hud-label">👟 Steps</span>
+        <span class="hud-value" id="steps-val">0</span>
+      </div>
+      <div class="hud-block" id="pos-display">
+        <span class="hud-label">📍 Position</span>
+        <span class="hud-value" id="pos-val">0m, 0m</span>
+      </div>
+      <div class="hud-block" id="caught-display">
+        <span class="hud-label">⚡ Caught</span>
+        <span class="hud-value" id="caught-val">0</span>
+      </div>
+      <div class="hud-block" id="stamina-display">
+        <span class="hud-label">🏃 Stamina</span>
+        <div id="stamina-bar-bg">
+          <div id="stamina-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Mini-map -->
+    <div id="minimap-container">
+      <canvas id="minimap" width="120" height="120"></canvas>
+      <div class="minimap-label">Mini-Map</div>
+    </div>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls">
+      <div class="ctrl-row">
+        <button class="ctrl-btn" id="btn-up">▲</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn" id="btn-left">◄</button>
+        <button class="ctrl-btn" id="btn-down">▼</button>
+        <button class="ctrl-btn" id="btn-right">►</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn ctrl-jump" id="btn-jump">JUMP</button>
+        <button class="ctrl-btn ctrl-sprint" id="sprint-btn">SPRINT</button>
+      </div>
+    </div>
+
+    <!-- HUD Bottom Actions -->
+    <div class="hud-actions">
+      <div class="volume-control">
+        <span id="vol-mute-icon" style="font-size: 14px; cursor: pointer;" title="Mute">🔈</span>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5">
+        <span style="font-size: 14px;">🔊</span>
+      </div>
+      <button id="view-toggle" title="Toggle 2D/3D View">🎥 3D</button>
+      <button id="dex-toggle">📖 Pokédex</button>
+    </div>
+  </div>
+
+  <!-- Pokemon Encounter Modal -->
+  <div id="encounter-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-title">A Wild Pokémon Appears!</div>
+      <div class="pokemon-display">
+        <canvas id="encounter-canvas" width="160" height="160"></canvas>
+      </div>
+      <div class="pokemon-name" id="enc-name">Pikachu</div>
+      <div class="pokemon-type" id="enc-type">⚡ Electric</div>
+      <div class="encounter-btns">
+        <button class="btn-catch" id="btn-catch">CATCH!</button>
+        <button class="btn-run" id="btn-run">RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Catching Minigame Overlay -->
+  <div id="catch-minigame" class="modal hidden">
+    <div class="modal-box" style="background: rgba(0,0,0,0.85); border: 3px solid #ffcb05;">
+      <div class="modal-title" style="color: #ffcb05; font-size: 14px;">CATCHING...</div>
+      <div id="catch-mash-hint" style="margin: 20px 0; font-size: 18px; color: #fff; animation: blink 0.5s infinite;">MASH [C]!</div>
+      <div id="catch-bar-container" style="width: 100%; height: 30px; background: #333; border-radius: 15px; overflow: hidden; border: 2px solid #fff; margin-bottom: 20px;">
+        <div id="catch-bar-fill" style="width: 30%; height: 100%; background: linear-gradient(90deg, #ff0000, #ffcb05); transition: width 0.1s ease-out;"></div>
+      </div>
+      <div style="font-size: 10px; color: #aaa;">Don't let the Pokémon escape!</div>
+    </div>
+  </div>
+
+  <!-- Catch Result -->
+  <div id="catch-result" class="hidden">
+    <div class="catch-anim" id="catch-anim-box"></div>
+    <div class="catch-msg" id="catch-msg"></div>
+  </div>
+
+  <!-- Pokédex Panel -->
+  <div id="pokedex-panel" class="hidden">
+    <div class="panel-header">
+      <span>📖 Pokédex</span>
+      <button id="close-dex">✕</button>
+    </div>
+    <div id="dex-content"></div>
+
+  </div>
+  
+  <audio id="bgm-audio" loop>
+    <source src="https://ia800605.us.archive.org/32/items/Gnome_Forest_Music_Loop/Gnome%20Forest%20Music%20Loop.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="game.js"></script>
+</body>
+</html>
